@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NOVA AI Assistant</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0f19;
+      color: #f8fafc;
+    }
+
+    .app-container {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100svh;
+      max-height: 100dvh;
+      background: #0b0f19;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    header {
+      flex-shrink: 0;
+      height: 54px;
+      background: #111827;
+      padding: 0 14px;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 18px;
+      color: #38bdf8;
+      letter-spacing: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hdr-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .msg {
+      max-width: 84%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 15px;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .file-badge {
+      display: inline-block;
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 6px;
+      border: 1px solid #334155;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #0284c7;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .nova {
+      align-self: flex-start;
+      background: #1e293b;
+      color: #f1f5f9;
+      border-bottom-left-radius: 4px;
+    }
+
+    #previewArea {
+      display: none;
+      padding: 8px 14px 4px;
+      background: #0b0f19;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #previewImg {
+      height: 48px;
+      width: 48px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+      display: none;
+    }
+
+    #previewFileLabel {
+      font-size: 13px;
+      color: #cbd5e1;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #removeFileBtn {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 13px;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    /* Bottom Sheet Menu (Gemini Style) */
+    #attachOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #attachSheet {
+      width: 100%;
+      max-width: 500px;
+      background: #1e293b;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 12px 16px 26px;
+      border-top: 1px solid #334155;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #64748b;
+      border-radius: 4px;
+      margin: 0 auto 16px;
+    }
+
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .sheet-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 14px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #f1f5f9;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .sheet-item span.icon {
+      font-size: 22px;
+    }
+
+    .sheet-item:active {
+      background: #334155;
+    }
+
+    footer {
+      flex-shrink: 0;
+      background: #0b0f19;
+      padding: 8px 12px 14px;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 28px;
+      padding: 4px 6px;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .input-box input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      border: none;
+      background: transparent;
+      color: #f8fafc;
+      font-size: 15px;
+      outline: none;
+    }
+
+    /* 10-Bar Voice Waveform Animation */
+    #waveform {
+      display: none;
+      flex: 1;
+      height: 38px;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .wave-bar {
+      width: 3px;
+      height: 8px;
+      background: #38bdf8;
+      border-radius: 3px;
+      animation: wave 0.9s infinite ease-in-out;
+    }
+
+    .wave-bar:nth-child(1) { animation-delay: 0.0s; }
+    .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+    .wave-bar:nth-child(6) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(7) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(8) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(9) { animation-delay: 0.05s; }
+    .wave-bar:nth-child(10) { animation-delay: 0.25s; }
+
+    @keyframes wave {
+      0%, 100% { height: 6px; opacity: 0.6; }
+      50% { height: 24px; opacity: 1; background: #60a5fa; }
+    }
+
+    .bar-btn {
+      flex-shrink: 0;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: #e2e8f0;
+      transition: background 0.2s, transform 0.15s;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #plusBtn {
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1;
+      color: #cbd5e1;
+      padding-bottom: 2px;
+    }
+
+    #micBtn.listening {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    #sendBtn {
+      display: none;
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <h1>⚡ NOVA AI</h1>
+    <div class="header-actions">
+      <button id="muteBtn" class="hdr-btn" title="வாய்ஸ் ஆன்/ஆஃப்">🔊</button>
+      <button id="clearBtn" class="hdr-btn" title="சாட் அழிக்க">🗑️</button>
+    </div>
+  </header>
+
+  <div id="chat"></div>
+
+  <div id="previewArea">
+    <img id="previewImg" src="" alt="Preview" />
+    <span id="previewFileLabel"></span>
+    <button id="removeFileBtn" title="நீக்கு">✕</button>
+  </div>
+
+  <!-- மறைந்திருக்கும் தனித்தனி File Inputs -->
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display: none;" />
+  <input type="file" id="photoInput" accept="image/*" style="display: none;" />
+  <input type="file" id="fileInput" accept=".pdf,.txt,.doc,.docx,application/pdf,text/plain,*/*" style="display: none;" />
+
+  <footer>
+    <div class="input-box">
+      <button id="plusBtn" class="bar-btn" title="சேர்க்க">+</button>
+      <input id="prompt" type="text" placeholder="Ask NOVA..." />
+      <!-- மைக் ஆன் ஆகும்போது தெரியும் 10 கோடு அனிமேஷன் -->
+      <div id="waveform">
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+      <button id="micBtn" class="bar-btn" title="அழுத்திப் பிடித்து பேச">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+          <path d="M5 10a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+        </svg>
+      </button>
+      <button id="sendBtn" class="bar-btn" title="அனுப்பு">➤</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Gemini மாதிரி கீழிருந்து வரும் Attach Menu -->
+<div id="attachOverlay">
+  <div id="attachSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-grid">
+      <button class="sheet-item" id="optPhotos">
+        <span class="icon">🖼️</span>
+        <span>Photos</span>
+      </button>
+      <button class="sheet-item" id="optCamera">
+        <span class="icon">📷</span>
+        <span>Camera</span>
+      </button>
+      <button class="sheet-item" id="optFiles">
+        <span class="icon">📎</span>
+        <span>Files</span>
+      </button>
+      <button class="sheet-item" id="optDrive">
+        <span class="icon">▲</span>
+        <span>Drive</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_KEY = "AQ.Ab8RN6LjsElgHBRXFB6k6_fj1MJLxF8LHXrx99hKtDBy1noCXw";
+  const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${API_KEY}`;
+
+  const instruction = `You are NOVA, a brilliant Tony Stark style personal AI assistant created by your Boss.
+Call the user 'Boss' (பாஸ்).
+Reply smartly, politely, and concisely in Tamil (natural and clear for voice).
+You are also an expert tutor in General Knowledge (GK), Tamil Nadu & India competitive exams (like SI, TNPSC), History, Science, Maths, and Computer Science (Python, Java, CS concepts).
+When asked GK or study questions, give accurate, easy-to-remember answers with key points and short tricks if helpful.
+When analyzing uploaded photos or documents (PDF/TXT), read them carefully and explain clearly in Tamil.`;
+
+  const STORAGE_KEY = "nova_chat_messages_v1";
+  let voiceEnabled = true;
+  let isListening = false;
+  let chatHistory = [];
+  let selectedFileBase64 = null;
+  let selectedFileMime = null;
+  let selectedFileName = "";
+  let isSelectedImage = false;
+  let selectedPreviewUrl = null;
+  let cachedTamilVoice = null;
+
+  const chatDiv = document.getElementById("chat");
+  const promptInput = document.getElementById("prompt");
+  const waveform = document.getElementById("waveform");
+  const plusBtn = document.getElementById("plusBtn");
+  const attachOverlay = document.getElementById("attachOverlay");
+  const optPhotos = document.getElementById("optPhotos");
+  const optCamera = document.getElementById("optCamera");
+  const optFiles = document.getElementById("optFiles");
+  const optDrive = document.getElementById("optDrive");
+  const cameraInput = document.getElementById("cameraInput");
+  const photoInput = document.getElementById("photoInput");
+  const fileInput = document.getElementById("fileInput");
+  const previewArea = document.getElementById("previewArea");
+  const previewImg = document.getElementById("previewImg");
+  const previewFileLabel = document.getElementById("previewFileLabel");
+  const removeFileBtn = document.getElementById("removeFileBtn");
+  const sendBtn = document.getElementById("sendBtn");
+  const micBtn = document.getElementById("micBtn");
+  const muteBtn = document.getElementById("muteBtn");
+  const clearBtn = document.getElementById("clearBtn");
+
+  // வள்ளுவர் / ஆண் தமிழ் குரல் தேர்வு
+  function loadBestTamilVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    const taVoices = voices.filter(v => v.lang.toLowerCase().includes("ta"));
+    if (taVoices.length === 0) return;
+
+    cachedTamilVoice =
+      taVoices.find(v => /valluvar|praveen|brian|male|man|ravi/i.test(v.name)) ||
+      taVoices[0];
+  }
+
+  if ("speechSynthesis" in window) {
+    loadBestTamilVoice();
+    window.speechSynthesis.onvoiceschanged = loadBestTamilVoice;
+  }
+
+  function updateActionButtons() {
+    const hasContent = promptInput.value.trim().length > 0 || Boolean(selectedFileBase64);
+    sendBtn.style.display = hasContent ? "flex" : "none";
+    micBtn.style.display = hasContent ? "none" : "flex";
+  }
+
+  promptInput.addEventListener("input", updateActionButtons);
+
+  muteBtn.onclick = () => {
+    voiceEnabled = !voiceEnabled;
+    muteBtn.textContent = voiceEnabled ? "🔊" : "🔇";
+    if (!voiceEnabled && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  function loadSavedChat() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const items = JSON.parse(saved);
+        if (items.length > 0) {
+          items.forEach(m => {
+            renderMessage(m.text, m.who, m.img || null, m.fileName || null);
+            chatHistory.push({
+              role: m.who === "user" ? "user" : "model",
+              parts: [{ text: m.text }]
+            });
+          });
+          return;
+        }
+      } catch (e) {}
+    }
+    renderMessage("வணக்கம் பாஸ்! நான் நோவா. (+) பட்டனைத் தொட்டு Photos, Camera, Files, Drive-ல இருந்து எதுவும் அனுப்பலாம்; அல்லது மைக் அழுத்திப் பிடிச்சுப் பேசலாம்.", "nova");
+  }
+
+  function saveChatItem(text, who, fileName = null) {
+    let items = [];
+    try {
+      items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch (e) {}
+    items.push({ text, who, fileName });
+    if (items.length > 40) items = items.slice(-40);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  clearBtn.onclick = () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    localStorage.removeItem(STORAGE_KEY);
+    chatHistory = [];
+    chatDiv.innerHTML = "";
+    renderMessage("சாட் கிளியர் பண்ணிட்டேன் பாஸ்! புதுசா ஆரம்பிக்கலாம்.", "nova");
+  };
+
+  // Bottom Sheet Open/Close
+  plusBtn.onclick = () => {
+    attachOverlay.style.display = "flex";
+  };
+
+  attachOverlay.onclick = (e) => {
+    if (e.target === attachOverlay) {
+      attachOverlay.style.display = "none";
+    }
+  };
+
+  optPhotos.onclick = () => {
+    attachOverlay.style.display = "none";
+    photoInput.click();
+  };
+
+  optCamera.onclick = () => {
+    attachOverlay.style.display = "none";
+    cameraInput.click();
+  };
+
+  optFiles.onclick = () => {
+    attachOverlay.style.display = "none";
+    fileInput.click();
+  };
+
+  optDrive.onclick = () => {
+    attachOverlay.style.display = "none";
+    fileInput.click(); // Android ஃபைல் பிக்கர்ல Google Drive தானாவே காட்டும்
+  };
+
+  function handleFileSelected(file) {
+    if (!file) return;
+    selectedFileName = file.name;
+    selectedFileMime = file.type || (file.name.endsWith(".pdf") ? "application/pdf" : "text/plain");
+    isSelectedImage = selectedFileMime.startsWith("image/");
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target.result;
+      selectedFileBase64 = dataUrl.split(",")[1];
+      selectedPreviewUrl = isSelectedImage ? dataUrl : null;
+
+      if (isSelectedImage) {
+        previewImg.src = dataUrl;
+        previewImg.style.display = "block";
+        previewFileLabel.textContent = "போட்டோ சேர்க்கப்பட்டது";
+      } else {
+        previewImg.style.display = "none";
+        previewFileLabel.textContent = "📄 " + selectedFileName;
+      }
+      previewArea.style.display = "flex";
+      updateActionButtons();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  photoInput.onchange = (e) => handleFileSelected(e.target.files[0]);
+  cameraInput.onchange = (e) => handleFileSelected(e.target.files[0]);
+  fileInput.onchange = (e) => handleFileSelected(e.target.files[0]);
+
+  removeFileBtn.onclick = () => {
+    selectedFileBase64 = null;
+    selectedFileMime = null;
+    selectedFileName = "";
+    isSelectedImage = false;
+    selectedPreviewUrl = null;
+    photoInput.value = "";
+    cameraInput.value = "";
+    fileInput.value = "";
+    previewArea.style.display = "none";
+    updateActionButtons();
+  };
+
+  function renderMessage(text, who, imgDataUrl = null, fileName = null) {
+    const div = document.createElement("div");
+    div.className = `msg ${who}`;
+    if (imgDataUrl) {
+      const img = document.createElement("img");
+      img.src = imgDataUrl;
+      div.appendChild(img);
+    } else if (fileName) {
+      const badge = document.createElement("div");
+      badge.className = "file-badge";
+      badge.textContent = "📄 " + fileName;
+      div.appendChild(badge);
+    }
+    if (text) {
+      const span = document.createElement("span");
+      span.textContent = text;
+      div.appendChild(span);
+    }
+    chatDiv.appendChild(div);
+    chatDiv.scrollTop = chatDiv.scrollHeight;
+  }
+
+  function speakTamil(text) {
+    if (!voiceEnabled || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/[*#`]/g, "");
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = "ta-IN";
+    if (cachedTamilVoice) utter.voice = cachedTamilVoice;
+    utter.rate = 0.95;
+    utter.pitch = 0.72;
+    window.speechSynthesis.speak(utter);
+  }
+
+  async function askNova(text) {
+    const hasFile = Boolean(selectedFileBase64);
+    const displayImg = hasFile && isSelectedImage ? selectedPreviewUrl : null;
+    const displayFile = hasFile && !isSelectedImage ? selectedFileName : null;
+    const userText = text || (hasFile ? (isSelectedImage ? "இந்த போட்டோல என்ன இருக்குன்னு சொல்லு?" : "இந்த டாக்குமெண்ட்டை சுருக்கமா தமிழ்ல விளக்கு.") : "");
+
+    if (!userText && !hasFile) return;
+
+    renderMessage(userText, "user", displayImg, displayFile);
+    saveChatItem(userText, "user", displayFile);
+    promptInput.value = "";
+
+    const userParts = [{ text: userText }];
+    if (hasFile) {
+      userParts.push({
+        inlineData: {
+          mimeType: selectedFileMime,
+          data: selectedFileBase64
+        }
+      });
+    }
+
+    chatHistory.push({ role: "user", parts: userParts });
+    removeFileBtn.click();
+    updateActionButtons();
+
+    try {
+      const res = await fetch(URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: instruction }] },
+          contents: chatHistory
+        })
+      });
+      const data = await res.json();
+
+      if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+        const reply = data.candidates[0].content.parts[0].text;
+        chatHistory.push({ role: "model", parts: [{ text: reply }] });
+        renderMessage(reply, "nova");
+        saveChatItem(reply, "nova");
+        speakTamil(reply);
+      } else {
+        renderMessage("API Error: பதில் வரல பாஸ்.", "nova");
+      }
+    } catch (err) {
+      renderMessage("நெட்வொர்க் எரர் பாஸ். இண்டர்நெட் செக் பண்ணுங்க.", "nova");
+    }
+  }
+
+  sendBtn.onclick = () => {
+    askNova(promptInput.value.trim());
+  };
+
+  promptInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendBtn.click();
+  });
+
+  // Mic UI toggle (Waveform show/hide)
+  function setListeningUI(active) {
+    isListening = active;
+    if (active) {
+      micBtn.classList.add("listening");
+      promptInput.style.display = "none";
+      waveform.style.display = "flex";
+    } else {
+      micBtn.classList.remove("listening");
+      waveform.style.display = "none";
+      promptInput.style.display = "block";
+    }
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    const rec = new SpeechRecognition();
+    rec.lang = "ta-IN";
+    rec.interimResults = false;
+
+    function startMic() {
+      if (isListening) return;
+      try {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        setListeningUI(true);
+        rec.start();
+      } catch (err) {
+        setListeningUI(false);
+      }
+    }
+
+    function stopMic() {
+      if (!isListening) return;
+      try {
+        rec.stop();
+      } catch (err) {}
+      setListeningUI(false);
+    }
+
+    // Long press + Normal tap support
+    let pressTimer = null;
+    let isLongPress = false;
+
+    micBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      isLongPress = false;
+      pressTimer = setTimeout(() => {
+        isLongPress = true;
+        startMic();
+      }, 250);
+    });
+
+    micBtn.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      clearTimeout(pressTimer);
+      if (isLongPress) {
+        stopMic();
+      } else {
+        if (isListening) stopMic();
+        else startMic();
+      }
+    });
+
+    micBtn.addEventListener("click", (e) => {
+      // Desktop / mouse fallback
+      if (isListening) stopMic();
+      else startMic();
+    });
+
+    rec.onresult = (e) => {
+      const spoken = e.results[0][0].transcript;
+      setListeningUI(false);
+      askNova(spoken);
+    };
+
+    rec.onerror = () => {
+      setListeningUI(false);
+    };
+
+    rec.onend = () => {
+      setListeningUI(false);
+    };
+  } else {
+    micBtn.style.display = "none";
+  }
+
+  loadSavedChat();
+</script>
+
+</body>
+</html>
+

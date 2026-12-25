@@ -8,10 +8,9 @@
   "theme_color": "#111827",
   "icons": [
     {
-      "src": "./logo.png",
+       "src": "./adaptive-foreground.png",
       "sizes": "512x512",
       "type": "image/png"
-    
     }
   ]
 }
